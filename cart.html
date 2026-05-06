@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cart — EDUFLOW</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --deep-sea:   #001f3f;
+      --ocean-blue: #003366;
+      --bright-blue:#4facfe;
+      --glass-white:rgba(255,255,255,0.85);
+      --text-main:  #1a202c;
+      --text-muted: #718096;
+      --btn-grad:   linear-gradient(90deg, #1e3a8a, #2563eb);
+      --shadow-sm:  0 4px 6px rgba(0,0,0,0.08);
+      --shadow-xl:  0 20px 40px rgba(0,51,102,0.15);
+      --transition: all 0.4s ease;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f8fafc;
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.2rem 8%;
+      background: var(--glass-white);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      color: var(--deep-sea);
+      text-decoration: none;
+    }
+
+    .nav-links { display: flex; gap: 30px; }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--deep-sea);
+      font-weight: 600;
+      position: relative;
+    }
+
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      bottom: -5px; left: 0;
+      width: 0%; height: 2px;
+      background: var(--bright-blue);
+      transition: var(--transition);
+    }
+
+    .nav-links a:hover { color: var(--bright-blue); }
+    .nav-links a:hover::after { width: 100%; }
+
+    .nav-right { display: flex; align-items: center; gap: 15px; }
+
+    .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      background: var(--btn-grad);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      transition: var(--transition);
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn:hover { transform: translateY(-3px); box-shadow: var(--shadow-xl); }
+
+    /* ── WELCOME BANNER ── */
+    .welcome-banner {
+      background: linear-gradient(135deg, #001f3f, #1e3a8a, #2563eb);
+      color: white;
+      padding: 60px 8% 50px;
+    }
+
+    .welcome-banner h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.3rem;
+      margin-bottom: 8px;
+    }
+
+    .welcome-banner p { color: rgba(255,255,255,0.8); }
+
+    /* ── LOADING ── */
+    #cart-loading {
+      text-align: center;
+      padding: 80px 8%;
+    }
+
+    .spinner {
+      width: 44px; height: 44px;
+      border: 4px solid #e2e8f0;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #cart-loading p { color: var(--text-muted); }
+
+    /* ── STATS ROW ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      padding: 0 8%;
+      margin-top: -30px;
+      margin-bottom: 50px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: var(--shadow-xl);
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--ocean-blue);
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* ── CONTAINER ── */
+    .container { padding: 0 8% 80px; }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      margin-bottom: 10px;
+      color: var(--deep-sea);
+    }
+
+    .title-bar {
+      width: 50px; height: 4px;
+      background: var(--bright-blue);
+      margin-bottom: 35px;
+    }
+
+    /* ── ALERTS ── */
+    .alert {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 24px;
+    }
+
+    .alert-error   { background: #fff5f5; border: 1px solid #feb2b2; color: #c53030; }
+    .alert-success { background: #f0fff4; border: 1px solid #9ae6b4; color: #276749; }
+
+    /* ── CART LAYOUT ── */
+    .cart-layout {
+      display: flex;
+      gap: 30px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .cart-items {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .cart-summary {
+      width: 300px;
+      min-width: 260px;
+    }
+
+    /* ── CART ITEM ── */
+    .cart-item {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      transition: var(--transition);
+    }
+
+    .cart-item:hover { box-shadow: var(--shadow-xl); transform: translateY(-2px); }
+
+    .item-info { flex: 1; }
+
+    .item-tag {
+      font-size: 0.75rem;
+      color: var(--bright-blue);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .item-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 6px 0 4px;
+      color: var(--deep-sea);
+    }
+
+    .item-instructor {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .item-price {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--ocean-blue);
+      white-space: nowrap;
+    }
+
+    .remove-btn {
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: #e53e3e;
+      font-size: 1.1rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: var(--transition);
+    }
+
+    .remove-btn:hover { background: #fff5f5; }
+
+    /* ── SUMMARY CARD ── */
+    .summary-card {
+      background: white;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .summary-card h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      color: var(--deep-sea);
+      margin-bottom: 20px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    .summary-row.total {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--deep-sea);
+      border-top: 2px solid #e2e8f0;
+      padding-top: 16px;
+      margin-top: 8px;
+    }
+
+    .checkout-btn {
+      width: 100%;
+      padding: 14px;
+      margin-top: 20px;
+      background: var(--btn-grad);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .checkout-btn:hover { transform: translateY(-3px); box-shadow: var(--shadow-xl); }
+    .checkout-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .browse-link {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      color: var(--bright-blue);
+      font-size: 0.85rem;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      background: white;
+      padding: 60px 20px;
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .empty-state .empty-icon { font-size: 4rem; margin-bottom: 16px; }
+    .empty-state p { color: var(--text-muted); margin-bottom: 20px; font-size: 1.05rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--deep-sea);
+      color: white;
+      padding: 80px 8%;
+      text-align: center;
+    }
+
+    .footer-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .footer-links { margin-bottom: 30px; }
+
+    .footer-links a {
+      color: #a0aec0;
+      text-decoration: none;
+      margin: 0 15px;
+      transition: var(--transition);
+    }
+
+    .footer-links a:hover { color: white; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── NAVBAR ── -->
+  <nav>
+    <a href="index.html" class="logo">EDUFLOW</a>
+
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="courses.html">Courses</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="cart.html">Cart</a>
+    </div>
+
+    <div class="nav-right">
+      <span id="welcome-msg"></span>
+      <button class="btn" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <!-- ── WELCOME BANNER ── -->
+  <section class="welcome-banner">
+    <h1 id="cart-title">My Cart</h1>
+    <p id="cart-subtitle">Review your selected courses before checkout</p>
+  </section>
+
+  <!-- ── LOADING STATE ── -->
+  <div id="cart-loading">
+    <div class="spinner"></div>
+    <p>Loading your cart…</p>
+  </div>
+
+  <!-- ── CART CONTENT ── -->
+  <div id="cart-content" class="hidden">
+
+    <!-- Stats Row -->
+    <section class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-count">0</div>
+        <div class="stat-label">Items in Cart</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-subtotal">EGP0</div>
+        <div class="stat-label">Subtotal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">EGP0</div>
+        <div class="stat-label">Total</div>
+      </div>
+    </section>
+
+    <main class="container">
+
+      <!-- Alerts -->
+      <div id="cart-error"   class="alert alert-error"></div>
+      <div id="cart-success" class="alert alert-success"></div>
+
+      <!-- Inner loading -->
+      <div id="cart-items-loading" style="color:var(--text-muted); padding:20px 0;">
+        Loading items…
+      </div>
+
+      <!-- Cart Layout -->
+      <div id="cart-layout" class="cart-layout hidden">
+        <div class="cart-items" id="cart-items-list"></div>
+
+        <div class="cart-summary">
+          <div class="summary-card">
+            <h2>Order Summary</h2>
+
+            <div class="summary-row">
+              <span>Courses</span>
+              <span id="summary-count">0</span>
+            </div>
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span id="summary-subtotal">EGP0.00</span>
+            </div>
+            <div class="summary-row total">
+              <span>Total</span>
+              <span id="summary-total">EGP0.00</span>
+            </div>
+
+            <button class="checkout-btn" id="checkout-btn" onclick="checkout()">
+              Checkout Now
+            </button>
+            <a href="courses.html" class="browse-link">Continue Shopping</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="cart-empty" class="empty-state hidden">
+        <div class="empty-icon">🛒</div>
+        <p>Your cart is empty. Start exploring courses!</p>
+        <a href="courses.html" class="btn">Browse Courses</a>
+      </div>
+
+    </main>
+  </div><!-- /cart-content -->
+
+  <!-- ── FOOTER ── -->
+  <footer>
+    <span class="footer-logo">EDUFLOW</span>
+    <div class="footer-links">
+      <a href="#">About Us</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Support</a>
+    </div>
+    <p style="color:#718096; font-size:0.85rem;">
+      © 2026 EDUFLOW Learning Systems. All Rights Reserved.
+    </p>
+  </footer>
+
+  <!-- ═══════════════════════════════════════
+       JAVASCRIPT
+  ═══════════════════════════════════════ -->
+  <script>
+
+    /* ── Category emojis ── */
+    var categoryEmojis = {
+      "Development": "💻",
+      "Design":      "🎨",
+      "Data":        "📊",
+      "Business":    "💼",
+      "Marketing":   "📣"
+    };
+
+    /* ─────────────────────────────────────────
+       HELPERS
+    ───────────────────────────────────────── */
+
+    /* Read a cookie by name */
+    function getCookie(name) {
+      var cookies = document.cookie.split(";");
+      for (var i = 0; i < cookies.length; i++) {
+        var parts = cookies[i].trim().split("=");
+        if (parts[0] === name) return decodeURIComponent(parts[1]);
+      }
+      return null;
+    }
+
+    /* Read cart from localStorage */
+    function loadCart() {
+      var saved = localStorage.getItem("EduFlowCart");
+      return saved ? JSON.parse(saved) : [];
+    }
+
+    /* Write cart to localStorage */
+    function saveCart(cart) {
+      localStorage.setItem("EduFlowCart", JSON.stringify(cart));
+    }
+
+    /* ─────────────────────────────────────────
+       WELCOME / NAV
+    ───────────────────────────────────────── */
+    function showWelcome() {
+      var username = getCookie("EduFlowUser") || "Student";
+
+      document.getElementById("welcome-msg").textContent = "Hi, " + username;
+      document.getElementById("cart-title").textContent  = username + "'s Cart 🛒";
+      document.getElementById("cart-subtitle").textContent =
+        "Review your selected courses before checkout.";
+    }
+
+    /* ─────────────────────────────────────────
+       CART STATS
+    ───────────────────────────────────────── */
+
+    /* Update the three stat cards */
+    function updateCartStats(cart) {
+      var total = calculateTotal(cart);
+
+      document.getElementById("stat-count").textContent    = cart.length;
+      document.getElementById("stat-subtotal").textContent = "EGP" + total.toFixed(0);
+      document.getElementById("stat-total").textContent    = "EGP" + total.toFixed(0);
+    }
+
+    /* Calculate total price of cart */
+    function calculateTotal(cart) {
+      var total = 0;
+      cart.forEach(function(course) {
+        total = total + course.price;
+      });
+      return total;
+    }
+
+    /* ─────────────────────────────────────────
+       BUILD CART ITEM
+    ───────────────────────────────────────── */
+
+    /* Build a single cart item card */
+    function buildCartItem(course) {
+      var card = document.createElement("div");
+      card.className = "cart-item";
+
+      card.innerHTML =
+        '<div class="item-info">' +
+          '<div class="item-tag">' + (course.category || "Course") + '</div>' +
+          '<div class="item-title">' + course.title + '</div>' +
+          '<div class="item-instructor">By ' + course.instructor + '</div>' +
+        '</div>' +
+        '<div class="item-price">EGP' + course.price.toFixed(2) + '</div>' +
+        '<button class="remove-btn" title="Remove">✕</button>';
+
+      var removeButton = card.querySelector(".remove-btn");
+      removeButton.onclick = function() {
+        removeCourse(course.id);
+      };
+
+      return card;
+    }
+
+    /* ─────────────────────────────────────────
+       REMOVE COURSE
+    ───────────────────────────────────────── */
+    function removeCourse(courseId) {
+      var cart    = loadCart();
+      var newCart = [];
+
+      cart.forEach(function(course) {
+        if (course.id !== courseId) {
+          newCart.push(course);
+        }
+      });
+
+      saveCart(newCart);
+      renderCartItems();
+    }
+
+    /* ─────────────────────────────────────────
+       RENDER CART ITEMS
+    ───────────────────────────────────────── */
+
+    /* Render the cart items list */
+    function renderCartItems() {
+      var cart     = loadCart();
+      var layout   = document.getElementById("cart-layout");
+      var loading  = document.getElementById("cart-items-loading");
+      var empty    = document.getElementById("cart-empty");
+      var itemsList = document.getElementById("cart-items-list");
+
+      /* Hide alerts on re-render */
+      document.getElementById("cart-error").style.display   = "none";
+      document.getElementById("cart-success").style.display = "none";
+
+      updateCartStats(cart);
+      updateSummaryPanel(cart);
+
+      /* Simulate async loading */
+      setTimeout(function() {
+        loading.classList.add("hidden");
+
+        if (cart.length === 0) {
+          layout.classList.add("hidden");
+          empty.classList.remove("hidden");
+          return;
+        }
+
+        empty.classList.add("hidden");
+        itemsList.innerHTML = "";
+        cart.forEach(function(course) {
+          itemsList.appendChild(buildCartItem(course));
+        });
+        layout.classList.remove("hidden");
+      }, 600);
+    }
+
+    /* ─────────────────────────────────────────
+       UPDATE SUMMARY PANEL
+    ───────────────────────────────────────── */
+    function updateSummaryPanel(cart) {
+      var total = calculateTotal(cart);
+
+      document.getElementById("summary-count").textContent    = cart.length + " course(s)";
+      document.getElementById("summary-subtotal").textContent = "EGP" + total.toFixed(2);
+      document.getElementById("summary-total").textContent    = "EGP" + total.toFixed(2);
+    }
+
+    /* ─────────────────────────────────────────
+       CHECKOUT
+    ───────────────────────────────────────── */
+    function checkout() {
+      var cart   = loadCart();
+      var errEl  = document.getElementById("cart-error");
+      var succEl = document.getElementById("cart-success");
+      var btn    = document.getElementById("checkout-btn");
+
+      /* Hide previous alerts */
+      errEl.style.display  = "none";
+      succEl.style.display = "none";
+
+      /* Validation */
+      if (cart.length === 0) {
+        errEl.textContent   = "Your cart is empty. Add a course before checking out.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      btn.textContent = "Processing…";
+      btn.disabled    = true;
+
+      setTimeout(function() {
+        /* Merge cart into enrolled courses */
+        var saved           = localStorage.getItem("enrolledCourses");
+        var enrolledCourses = saved ? JSON.parse(saved) : [];
+
+        cart.forEach(function(course) {
+          var alreadyEnrolled = false;
+
+          enrolledCourses.forEach(function(enrolled) {
+            if (enrolled.id === course.id) {
+              alreadyEnrolled = true;
+            }
+          });
+
+          if (alreadyEnrolled === false) {
+            course.progress = 0;
+            enrolledCourses.push(course);
+          }
+        });
+
+        localStorage.setItem("enrolledCourses", JSON.stringify(enrolledCourses));
+        localStorage.removeItem("EduFlowCart");
+
+        /* Hide layout and empty state */
+        document.getElementById("cart-layout").classList.add("hidden");
+        document.getElementById("cart-empty").classList.add("hidden");
+        document.getElementById("cart-items-loading").classList.add("hidden");
+
+        /* Update stats to zero */
+        updateCartStats([]);
+        updateSummaryPanel([]);
+
+        /* Show success */
+        succEl.textContent   = "✅ Order placed! You have been enrolled in " + cart.length + " course(s). Go to your Dashboard to start learning.";
+        succEl.style.display = "block";
+
+        btn.textContent = "Checkout Now";
+        btn.disabled    = false;
+      }, 600);
+    }
+
+    /* ─────────────────────────────────────────
+       DEMO DATA
+    ───────────────────────────────────────── */
+    function addSampleCourses() {
+      if (loadCart().length === 0) {
+        saveCart([
+          { id: 1, title: "Complete Web Development Bootcamp", category: "Development", instructor: "Afnan Ibrahim",  price: 49.99 },
+          { id: 2, title: "UI/UX Design Masterclass",          category: "Design",       instructor: "Ahmed Ibrahim",   price: 34.99 },
+          { id: 3, title: "Python for Data Science",           category: "Data",         instructor: "Yasin Yousef",  price: 39.99 }
+        ]);
+      }
+    }
+
+    /* ─────────────────────────────────────────
+       MAIN — show cart with loading state
+    ───────────────────────────────────────── */
+    function showCart() {
+      addSampleCourses();
+
+      var loading     = document.getElementById("cart-loading");
+      var cartContent = document.getElementById("cart-content");
+
+      setTimeout(function() {
+        loading.classList.add("hidden");
+        cartContent.classList.remove("hidden");
+        renderCartItems();
+      }, 400);
+    }
+
+    /* ─────────────────────────────────────────
+       LOGOUT
+    ───────────────────────────────────────── */
+    function logout() {
+      document.cookie = "EduFlowUser=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie = "EduFlowRole=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      window.location.href = "index.html";
+    }
+
+    /* ─────────────────────────────────────────
+       BOOT
+    ───────────────────────────────────────── */
+    if (!getCookie("EduFlowUser")) document.cookie = "EduFlowUser=Student; path=/;";
+    if (!getCookie("EduFlowRole")) document.cookie = "EduFlowRole=student; path=/;";
+
+    showWelcome();
+    showCart();
+
+  </script>
+
+</body>
+</html>
