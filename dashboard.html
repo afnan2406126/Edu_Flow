@@ -122,6 +122,25 @@
 
   </div>
 
-  <script src="/js/dashboard.js"></script>
+  <script>
+  document.getElementById("dashboard-loading").style.display = "none";
+
+  document.getElementById("nav-username").innerText = "Afnan";
+  document.getElementById("dashboard-title").innerText = "Student Dashboard";
+  document.getElementById("dashboard-subtitle").innerText = "Welcome to your EduFlow dashboard";
+
+  document.getElementById("student-dashboard").classList.remove("hidden");
+
+  document.getElementById("stat-enrolled").innerText = 3;
+  document.getElementById("stat-completed").innerText = 1;
+  document.getElementById("stat-inprogress").innerText = 2;
+
+  document.getElementById("student-courses-loading").style.display = "none";
+  document.getElementById("student-empty").classList.remove("hidden");
+
+  function logout() {
+    alert("Logged out successfully");
+  }
+</script>
 </body>
 </html>
